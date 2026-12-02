@@ -42,7 +42,9 @@ namespace VisionInspector
                 {
                     case IPStatus.Success:
                         DisconnectCount = 0;
-                        if (Sck == null)
+                        // 소켓이 없거나 연결 실패 상태면 재연결 (연결 시도 중이면 대기, 3초 간격)
+                        if ((Sck == null || !isConnect) && !connecting
+                            && (DateTime.Now - lastConnectTry).TotalSeconds >= 3)
                         {
                             connect();
                         }
@@ -93,15 +95,31 @@ namespace VisionInspector
             X = new Dic<bool>(eReg.X, this);
             Y = new Dic<bool>(eReg.Y, this);
         }
+        volatile bool connecting = false;
+        DateTime lastConnectTry = DateTime.MinValue;
         public void connect()
         {
+            if (connecting) return;
+            connecting = true;
+            lastConnectTry = DateTime.Now;
             try
             {
+                if (Sck != null)
+                {
+                    try { Sck.Close(); } catch { }
+                    Sck = null;
+                }
+                isConnect = false;
                 Sck = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
                 Sck.BeginConnect(IPAddress.Parse(IP), PORT, new AsyncCallback(asConnect), Sck);
             }
             catch (Exception e)
-            { MessageBox.Show(e.Message + "\nPLC 연결실패"); }
+            {
+                // 재연결 루프에서 반복 호출되므로 MessageBox 대신 콘솔에 남긴다.
+                Console.WriteLine($"{IP}:{PORT} PLC 연결실패 : {e.Message}");
+                Sck = null;
+                connecting = false;
+            }
         }
         public void Disconnect()
         {
@@ -134,12 +152,17 @@ namespace VisionInspector
                 cb.BeginReceive(Buffer, 0, Buffer.Length, SocketFlags.None, new AsyncCallback(cbReceive), cb);
 
             }
-            catch
+            catch (Exception ex)
             {
-                if (Sck != null)
-                {
-                    //Disconnect();
-                }
+                // 연결 실패 시 소켓을 정리해야 Ping()에서 재연결을 시도한다.
+                Console.WriteLine($"{IP}:{PORT} Connect 실패 : {ex.Message} (3초 후 재시도)");
+                isConnect = false;
+                try { cb?.Close(); } catch { }
+                if (Sck == cb) Sck = null;
+            }
+            finally
+            {
+                connecting = false;
             }
         }
         Command CurCmd;

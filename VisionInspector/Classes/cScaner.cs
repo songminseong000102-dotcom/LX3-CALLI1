@@ -20,11 +20,20 @@ namespace VisionInspector
             SP.NewLine = $"{Convert.ToChar(0x0d)}{Convert.ToChar(0x0a)}";
             SP.DataReceived += SP_DataReceived;
             SP.ReadTimeout = 1000;
-            var s = SerialPort.GetPortNames();
-            foreach (var m in s)
+            try
             {
-                if ((m == com) && (!SP.IsOpen))
-                    SP.Open();
+                var s = SerialPort.GetPortNames();
+                foreach (var m in s)
+                {
+                    if (string.Equals(m, com, StringComparison.OrdinalIgnoreCase) && (!SP.IsOpen))
+                        SP.Open();
+                }
+                if (!s.Any(m => string.Equals(m, com, StringComparison.OrdinalIgnoreCase)))
+                    Console.WriteLine($"scanner {com} 포트 없음");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"scanner {com} 열기 실패: {ex.Message}");
             }
             ISOPEN = SP.IsOpen;
         }
