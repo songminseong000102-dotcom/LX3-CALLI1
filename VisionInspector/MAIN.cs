@@ -11,6 +11,7 @@ using OpenCvSharp;
 using OpenCvSharp.Extensions;
 using System.Collections.Concurrent;
 using System.IO;
+using System.IO.Ports;
 using static VisionInspector.MLModel1;
 using VisionInspector.Classes;
 
@@ -128,7 +129,8 @@ namespace VisionInspector
             //M8002 OK
             //M8004 NG
             //M8010 램프
-            PLC = new Plc(cSetting.Set.PLC_IP, 5000);
+            Console.WriteLine($"PLC 연결 시도 {cSetting.Set.PLC_IP}:{cSetting.Set.PLC_Port}");
+            PLC = new Plc(cSetting.Set.PLC_IP, cSetting.Set.PLC_Port);
             PLC.connect();
             new Thread(async () => {
                 Thread.Sleep(3000);
@@ -160,8 +162,11 @@ namespace VisionInspector
             
             Thread.Sleep(200);
 #endif
-            SCAN = new cScaner("COM3", 9600);
-            BPrint.Init("COM2", 9600);
+            // COM 포트는 ProgramSet.xml(Scan_COM / Print_COM)에서 읽는다.
+            Console.WriteLine($"사용 가능 COM 포트: {string.Join(", ", SerialPort.GetPortNames())}");
+            SCAN = new cScaner(cSetting.Set.Scan_COM, cSetting.Set.Scan_Baud);
+            Console.WriteLine($"scanner {cSetting.Set.Scan_COM} {SCAN.ISOPEN}");
+            BPrint.Init(cSetting.Set.Print_COM, cSetting.Set.Print_Baud);
 
             //SCAN = new cScaner("COM8", 9600);
             //BPrint.Init("COM10", 9600); 261202

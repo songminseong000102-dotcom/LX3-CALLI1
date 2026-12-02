@@ -24,14 +24,21 @@ namespace VisionInspector
             //Sp.StopBits = StopBits.One;
             //Sp.RtsEnable = false;
 
-            var s = SerialPort.GetPortNames();
-            foreach (var m in s)
+            try
             {
-                if ((m == com) && (!Sp.IsOpen))
-                    Sp.Open();
+                var s = SerialPort.GetPortNames();
+                foreach (var m in s)
+                {
+                    if (string.Equals(m, com, StringComparison.OrdinalIgnoreCase) && (!Sp.IsOpen))
+                        Sp.Open();
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"barcode {com} 열기 실패: {ex.Message}");
             }
             ISOPEN = Sp.IsOpen;
-            Console.WriteLine("barcode "+ISOPEN);
+            Console.WriteLine($"barcode {com} "+ISOPEN);
         }
 
         public static void Write(string script)

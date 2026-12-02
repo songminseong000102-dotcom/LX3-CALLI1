@@ -18,6 +18,12 @@ namespace VisionInspector
             if (File.Exists(file))
             {
                 Set = Set.DeSerialize(file);
+                // 예전 ProgramSet.xml에는 COM 포트 항목이 없으므로, 없으면 기본값으로 한 번 추가해 저장한다.
+                if (!File.ReadAllText(file).Contains("<Scan_COM>"))
+                {
+                    Console.WriteLine($"ProgramSet.xml에 COM 포트 항목 추가 (Scan_COM={Set.Scan_COM}, Print_COM={Set.Print_COM})");
+                    Save();
+                }
                 return true;
             }
             else return false;
@@ -51,6 +57,12 @@ namespace VisionInspector
         public int PLC_Port = 5000;
         public bool LensUse = false;
         public bool Scanuse = false;
+        /// <summary>바코드 스캐너 COM 포트 (설비별로 ProgramSet.xml에서 지정)</summary>
+        public string Scan_COM = "COM3";
+        public int Scan_Baud = 9600;
+        /// <summary>바코드 프린터 COM 포트 (설비별로 ProgramSet.xml에서 지정)</summary>
+        public string Print_COM = "COM2";
+        public int Print_Baud = 9600;
 
     }
 }
